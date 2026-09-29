@@ -196,6 +196,7 @@ async function main() {
         shuttingDown = true;
         console.log("\nShutting down gracefully...");
         state.save();
+        await logger.shutdownMongo();
         await pool.closeAll();
         process.exit(1);
     };
@@ -256,11 +257,14 @@ async function main() {
 
         await pool.closeAll();
     }
+
+    await logger.shutdownMongo();
 }
 
 if (require.main === module) {
     main().catch(async (error) => {
         console.error("Fatal error:", error);
+        await logger.shutdownMongo().catch(() => {});
         process.exit(1);
     });
 }

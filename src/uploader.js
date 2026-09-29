@@ -117,11 +117,14 @@ async function main() {
     if (!args.dryRun) {
         console.log(`\nDone. uploaded=${sent} failed=${failed} (drafts left un-uploaded stay "reviewed" for retry)`);
     }
+
+    await logger.shutdownMongo();
 }
 
 if (require.main === module) {
-    main().catch(error => {
+    main().catch(async (error) => {
         console.error("Fatal error:", error);
+        await logger.shutdownMongo().catch(() => {});
         process.exit(1);
     });
 }

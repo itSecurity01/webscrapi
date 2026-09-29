@@ -120,20 +120,23 @@ async function main() {
         }
     }
 
-    if (!args.dryRun) await mongoose.disconnect();
-
     console.log(`\nDone. ${args.dryRun ? "valid" : "inserted"}=${ok} failed=${failed}`);
     if (failed > 0) {
         console.log(args.dryRun
             ? "Fix the documents above in the review UI, re-run combine-uploads, then re-check."
             : "Failed documents were not inserted and are safe to retry after fixing (the source upload.json stays \"reviewed\").");
     }
+
+    // Also closes the connection this script opened above for the Campaign
+    // inserts — logger.js reuses that same shared connection for its own
+    // scraperLogs writes, so one shutdown call covers both.
+    await logger.shutdownMongo();
 }
 
 if (require.main === module) {
     main().catch(async (error) => {
         console.error("Fatal error:", error);
-        try { await mongoose.disconnect(); } catch {}
+        await logger.shutdownMongo().catch(() => {});
         process.exit(1);
     });
 }
