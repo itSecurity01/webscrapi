@@ -33,6 +33,7 @@ const pepperfry = require('./configs/pepperfry')
 const zebronics = require('./configs/zebronics')
 const vijaysales = require("./configs/vijaysales")
 const myntra = require("./configs/myntra")
+const croma = require("./configs/croma")
 
 // Adding a new website = one new config file + one new entry here.
 // Nothing in domainRouter.js or scraper.js should ever need to change.
@@ -76,4 +77,5 @@ module.exports = [
     { test: (hostname) => hostname.includes("shop.zebronics.com"), config: zebronics },
     { test: (hostname) => hostname.includes("vijaysales.com"), config: vijaysales },
     { test: (hostname) => hostname.includes("myntra.com"), config: myntra },
+    { test: (hostname) => hostname.includes("croma.com"), config: croma },
 ];

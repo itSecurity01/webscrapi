@@ -13,6 +13,7 @@
 const DEFAULT_USER_ID = "68a404def358202d178e6b6a";
 
 const { filterProductImages } = require("../utils/imageFilter");
+const { htmlToMarkdown } = require("../utils/htmlToMarkdown");
 
 /** Strip everything but digits/dot from a raw numeric-ish string ("1,999" -> 1999). */
 function parseNumber(raw) {
@@ -98,6 +99,12 @@ function transformProduct(productJson) {
     const mrp = hasRealMrp ? scrapedMrp : productPrice;
     const discount = hasRealMrp ? parseDiscountPercent(additionalInfo.discountPercent) : 0;
 
+    // Some sites' description ships as HTML straight out of their own
+    // JSON-LD (e.g. croma.js's <p>/<strong>/<br> product copy) — the
+    // storefront app this feeds only renders markdown, so convert here
+    // rather than passing raw tags through to every downstream consumer.
+    const description = htmlToMarkdown(product.description);
+
     return {
         name: product.name || "",
         userId: DEFAULT_USER_ID,
@@ -108,8 +115,8 @@ function transformProduct(productJson) {
         vendorComment: "",
         program: "",
         gender: "",
-        productDescription: product.description || "",
-        additionalInformation: product.description || "",
+        productDescription: description,
+        additionalInformation: description,
         toolType: "storeIntegration",
         campaignType: "storeCampaign",
         vendorSku: product.sku || "",
