@@ -34,6 +34,18 @@ function parseDiscountPercent(raw) {
     return match ? parseFloat(match[0]) : 0;
 }
 
+/**
+ * Discount % derived from the two prices we actually store:
+ * (mrp - price) / mrp * 100, rounded to a whole number. Returns 0 when
+ * there's no real markdown (missing mrp, or mrp <= price).
+ */
+function calculateDiscountPercent(mrp, price) {
+    const m = Number(mrp);
+    const p = Number(price);
+    if (!Number.isFinite(m) || !Number.isFinite(p) || m <= 0 || p <= 0 || m <= p) return 0;
+    return Math.round(((m - p) / m) * 100);
+}
+
 /** Random star rating, 4 or 5 (whole numbers only — ratings are stored as
  * plain integers, not decimals) — see plan: no real per-product rating is
  * available from the scrape, so a plausible placeholder is generated once
@@ -97,7 +109,13 @@ function transformProduct(productJson) {
     // fabricated markdown that doesn't exist on the source page.
     const hasRealMrp = scrapedMrp > productPrice;
     const mrp = hasRealMrp ? scrapedMrp : productPrice;
-    const discount = hasRealMrp ? parseDiscountPercent(additionalInfo.discountPercent) : 0;
+    // Discount is CALCULATED from mrp/productPrice rather than trusted from
+    // the scraped badge (additionalInfo.discountPercent): many configs have
+    // no badge selector at all (discount would wrongly read 0 on a genuine
+    // markdown), some badges are amounts ("Save ₹500") or bank offers rather
+    // than a percent, and a badge can disagree with the prices we store.
+    // Computing it keeps discount consistent with mrp/price by construction.
+    const discount = hasRealMrp ? calculateDiscountPercent(mrp, productPrice) : 0;
 
     // Some sites' description ships as HTML straight out of their own
     // JSON-LD (e.g. croma.js's <p>/<strong>/<br> product copy) — the
@@ -141,4 +159,4 @@ function transformProduct(productJson) {
     };
 }
 
-module.exports = { transformProduct, parseNumber, parseDiscountPercent, randomRating, pickImageUrls, DEFAULT_USER_ID };
+module.exports = { transformProduct, parseNumber, parseDiscountPercent, calculateDiscountPercent, randomRating, pickImageUrls, DEFAULT_USER_ID };

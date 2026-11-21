@@ -68,8 +68,8 @@ function productView(draft, imageEntries, { saved = false } = {}) {
               <input type="number" step="0.01" name="mrp" value="${esc(draft.mrp)}">
             </div>
             <div>
-              <label>Discount %</label>
-              <input type="number" step="0.01" name="discount" value="${esc(draft.discount)}">
+              <label>Discount % (auto from MRP &amp; price)</label>
+              <input type="number" name="discount" value="${esc(draft.discount)}" readonly title="Calculated as (MRP - Price) / MRP on save">
             </div>
             <div>
               <label>Rating</label>

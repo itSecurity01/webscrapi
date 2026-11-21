@@ -17,6 +17,7 @@ const { RunState } = require("../runState");
 const { exportForMongo } = require("../exportForMongo");
 const { markUploaded } = require("../markUploaded");
 const { archiveBatch } = require("../archiveBatch");
+const { calculateDiscountPercent } = require("../transform/toUploadSchema");
 
 const PROJECT_ROOT = path.join(__dirname, "..", "..");
 const INPUT_XLSX_PATH = path.join(PROJECT_ROOT, "input", "products.xlsx");
@@ -51,7 +52,10 @@ function parseNum(raw, fallback) {
 
 function createApp() {
     const app = express();
-    app.use(express.urlencoded({ extended: false }));
+    // Default body limit is 100kb; product edit forms (long descriptions,
+    // many image fields) can exceed it.
+    app.use(express.urlencoded({ extended: false, limit: "50mb", parameterLimit: 100000 }));
+    app.use(express.json({ limit: "50mb" }));
 
     // Serves downloaded product images for preview. Path segments are
     // per-parameter (not a glob), and resolved paths are checked to stay
@@ -108,12 +112,17 @@ function createApp() {
         const { site, slug } = req.params;
         const body = req.body;
 
+        const productPrice = parseNum(body.productPrice, 0);
+        const mrp = parseNum(body.mrp, 0);
+
         const updates = {
             name: body.name,
             vendorSku: body.vendorSku,
-            productPrice: parseNum(body.productPrice, 0),
-            mrp: parseNum(body.mrp, 0),
-            discount: parseNum(body.discount, 0),
+            productPrice,
+            mrp,
+            // Always derived from the saved prices so it can't drift out of
+            // sync when a reviewer edits price/MRP.
+            discount: calculateDiscountPercent(mrp, productPrice),
             rating: parseNum(body.rating, 0),
             program: body.program || "",
             gender: body.gender || "",

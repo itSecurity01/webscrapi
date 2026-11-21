@@ -515,7 +515,7 @@ draft next to it, mapping scraped fields into the upload schema. See
 | `name` | `product.name` | |
 | `mrp` | `additionalInfo.mrp` | parsed to a number |
 | `productPrice` | `product.price` | |
-| `discount` | `additionalInfo.discountPercent` | parsed to a number, e.g. `"60% off"` → `60` |
+| `discount` | calculated from `mrp` and `productPrice` | `round((mrp - price) / mrp * 100)`, `0` when there is no real MRP above the price. The scraped `additionalInfo.discountPercent` badge is kept in product.json for reference but no longer used. Recalculated on save in the review UI. |
 | `rating` | — | random 4.0–5.0, generated once and kept (no real per-product rating is scraped) |
 | `productDescription` / `additionalInformation` | `product.description` | same text in both |
 | `vendorSku` | `product.sku` | |
